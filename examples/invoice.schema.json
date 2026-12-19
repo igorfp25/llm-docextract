@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Invoice",
+  "type": "object",
+  "properties": {
+    "invoice_number": {
+      "type": ["string", "null"],
+      "description": "Invoice identifier, exactly as printed."
+    },
+    "invoice_date": {
+      "type": ["string", "null"],
+      "description": "Issue date in YYYY-MM-DD format."
+    },
+    "supplier_name": {
+      "type": ["string", "null"],
+      "description": "Legal name of the company that issued the invoice."
+    },
+    "currency": {
+      "type": ["string", "null"],
+      "description": "ISO 4217 currency code, such as EUR or AED."
+    },
+    "line_items": {
+      "type": "array",
+      "description": "One entry per invoice line, in document order.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sku": { "type": ["string", "null"] },
+          "description": { "type": ["string", "null"] },
+          "quantity": { "type": ["number", "null"] },
+          "unit_price": { "type": ["number", "null"] },
+          "line_total": { "type": ["number", "null"] }
+        },
+        "required": ["sku", "description", "quantity", "unit_price", "line_total"],
+        "additionalProperties": false
+      }
+    },
+    "subtotal": { "type": ["number", "null"] },
+    "vat_amount": { "type": ["number", "null"] },
+    "total_amount": {
+      "type": ["number", "null"],
+      "description": "Amount due, including tax."
+    }
+  },
+  "required": [
+    "invoice_number",
+    "invoice_date",
+    "supplier_name",
+    "currency",
+    "line_items",
+    "subtotal",
+    "vat_amount",
+    "total_amount"
+  ],
+  "additionalProperties": false
+}

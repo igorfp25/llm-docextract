@@ -1,0 +1,44 @@
+{
+  "status": "success",
+  "result": {
+    "document_type": "invoice",
+    "summary": "Invoice INV-2026-001 from Fictional Gulf Foods LLC for 24 units of Sparkling Water 330ml, totalling AED 63.00 including 5% VAT.",
+    "data": {
+      "invoice_number": "INV-2026-001",
+      "invoice_date": "2026-08-01",
+      "supplier_name": "Fictional Gulf Foods LLC",
+      "currency": "AED",
+      "line_items": [
+        {
+          "sku": "SUP-WAT-330",
+          "description": "Sparkling Water 330ml",
+          "quantity": 24,
+          "unit_price": 2.5,
+          "line_total": 60.0
+        }
+      ],
+      "subtotal": 60.0,
+      "vat_amount": 3.0,
+      "total_amount": 63.0
+    },
+    "confidence": {
+      "invoice_number": "high",
+      "invoice_date": "high",
+      "supplier_name": "high",
+      "currency": "high",
+      "line_items": "high",
+      "subtotal": "high",
+      "vat_amount": "high",
+      "total_amount": "high"
+    }
+  },
+  "metadata": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "stop_reason": "end_turn",
+    "input_tokens": 3105,
+    "output_tokens": 356,
+    "request_id": "req_011CZexample",
+    "duration_ms": 2840
+  }
+}

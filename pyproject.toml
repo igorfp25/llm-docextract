@@ -1,0 +1,125 @@
+[project]
+name = "llm-docextract"
+version = "0.1.0"
+description = "Provider-agnostic LLM document extraction (PDF and images to validated JSON) for automation workflows."
+readme = "README.md"
+authors = [
+    { name = "Igor FP" }
+]
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    # Not published to PyPI: the index rejects any upload with this classifier.
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+dependencies = [
+    "anthropic>=2.8.0",
+    "jsonschema>=4.26.0",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.3",
+    "pydantic-settings>=2.16.3",
+    "pypdfium2>=5.15.2",
+]
+
+[project.scripts]
+llm-docextract = "llm_docextract.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pypdf>=7.4.2",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.5",
+    "types-jsonschema>=4.26.0.20261006",
+]
+
+# --- Tooling ----------------------------------------------------------------
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import sorting
+    "B",    # bugbear: likely bugs and design problems
+    "UP",   # pyupgrade: modern syntax for the target Python version
+    "SIM",  # simplifications
+    "S",    # bandit: security checks
+    "D",    # pydocstyle
+    "C4",   # comprehensions
+    "PT",   # pytest style
+    "RUF",  # ruff-specific rules
+]
+ignore = [
+    "D105",  # magic methods are documented by the protocol they implement
+    "D107",  # __init__ arguments are documented in the class docstring
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+# Test modules import shared helpers from the tests package.
+known-first-party = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use plain asserts and dummy credentials; test names document intent.
+"tests/**" = ["S101", "S105", "S106", "D"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+mypy_path = "src"
+files = ["src", "tests"]
+explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+
+# pypdfium2 ships no type information; its use is confined to documents/pdf.py.
+[[tool.mypy.overrides]]
+module = ["pypdfium2", "pypdfium2.*"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets test modules import shared helpers as `tests.helpers`.
+pythonpath = ["."]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
+xfail_strict = true
+filterwarnings = ["error"]
+markers = [
+    "live: tests requiring a running external service or real LLM inference",
+]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["llm_docextract"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 95
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "@overload",
+    "^\\s*\\.\\.\\.$",
+]
