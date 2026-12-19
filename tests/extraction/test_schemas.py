@@ -1,6 +1,7 @@
 """Tests for output schema resolution and the response envelope."""
 
 import copy
+import re
 from typing import Any, cast
 
 import pytest
@@ -99,6 +100,105 @@ def test_requires_an_object_with_properties(schema: dict[str, Any]) -> None:
 def test_rejects_values_that_are_not_schemas(value: object) -> None:
     with pytest.raises(ConfigurationError, match="pydantic model class or a JSON"):
         resolve_output_schema(cast(Any, value))
+
+
+def schema_with_reference(reference: str) -> dict[str, Any]:
+    """Return a schema with a root $id whose only property is a reference."""
+    return {
+        "$id": "https://example.test/references.json",
+        "type": "object",
+        "$defs": {
+            "Address": {"type": "object", "properties": {"city": {"type": "string"}}},
+            "Line item": {"type": "string"},
+            "a/b~c": {"type": "string"},
+            "Pair": {"prefixItems": [{"type": "string"}, {"type": "number"}]},
+        },
+        "definitions": {"Money": {"type": "number"}},
+        "properties": {"value": {"$ref": reference}},
+    }
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "#/$defs/Address",
+        "#/$defs/Address/properties/city",
+        "#/$defs/Line%20item",
+        "#/$defs/a~1b~0c",
+        "#/$defs/Pair/prefixItems/1",
+        "#/definitions/Money",
+    ],
+)
+def test_accepts_references_to_definitions(reference: str) -> None:
+    schema = schema_with_reference(reference)
+
+    assert resolve_output_schema(schema) is schema
+    # The validator resolves the same reference without an error.
+    Draft202012Validator(schema).is_valid({"value": None})
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "#/$defs/Missing",
+        "#/$defs/Address/properties/street",
+        "#/$defs/Address/type/object",
+        "#/$defs/Pair/prefixItems/2",
+        "#/$defs/Pair/prefixItems/first",
+        "#/definitions/Address",
+    ],
+)
+def test_rejects_references_to_missing_definitions(reference: str) -> None:
+    with pytest.raises(ConfigurationError, match="does not define"):
+        resolve_output_schema(schema_with_reference(reference))
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "https://example.test/address.json",
+        "address.json",
+        "#",
+        "#/properties/value",
+        "#address",
+    ],
+)
+def test_rejects_references_outside_the_definitions(reference: str) -> None:
+    # The validator would download a URL, and the envelope moves everything
+    # except the definitions, so these would fail or point elsewhere later.
+    with pytest.raises(ConfigurationError, match="unsupported reference"):
+        resolve_output_schema(schema_with_reference(reference))
+
+
+@pytest.mark.parametrize("keyword", ["$dynamicRef", "$recursiveRef"])
+def test_rejects_dynamic_references(keyword: str) -> None:
+    schema = {"type": "object", "properties": {"value": {keyword: "#node"}}}
+
+    with pytest.raises(ConfigurationError, match=f"uses {re.escape(keyword)}"):
+        resolve_output_schema(schema)
+
+
+def test_rejects_an_id_below_the_root() -> None:
+    # References inside a nested $id would resolve against it, not the root.
+    schema = {
+        "type": "object",
+        "$defs": {"Money": {"type": "number"}},
+        "properties": {
+            "total": {"$id": "https://example.test/total.json", "$ref": "#/$defs/Money"}
+        },
+    }
+
+    with pytest.raises(ConfigurationError, match=r"\$id below its root"):
+        resolve_output_schema(schema)
+
+
+def test_property_names_that_look_like_keywords_are_not_references() -> None:
+    schema = {
+        "type": "object",
+        "properties": {"$ref": {"type": "string"}, "$id": {"type": "string"}},
+    }
+
+    assert resolve_output_schema(schema) is schema
 
 
 def test_envelope_wraps_the_data_schema() -> None:

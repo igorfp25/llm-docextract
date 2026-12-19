@@ -138,6 +138,9 @@ Tips for schemas:
 - Use `description` to say what a property means and how to format it.
 - List every property of an object. On Anthropic, an object without declared
   properties can only come back empty.
+- Put shared parts under `$defs` and point to them with
+  `"$ref": "#/$defs/Name"`. References to URLs or to other parts of the schema
+  are rejected before the provider is called.
 
 ## The command-line contract
 
@@ -310,6 +313,10 @@ Settings come from environment variables, then from a `.env` file, then from
 the defaults. All names start with `LLM_DOCEXTRACT_`, so they cannot clash with
 the environment of the platform that runs the command.
 
+Save a `.env` file as UTF-8. Windows PowerShell 5.1 writes UTF-16 by default
+with `>` and `Out-File`, so pass `-Encoding utf8` to `Out-File` or
+`Set-Content` there.
+
 | Variable | Default | Description |
 | --- | --- | --- |
 | `LLM_DOCEXTRACT_PROVIDER` | `ollama` | `anthropic` or `ollama`. |
@@ -321,7 +328,7 @@ the environment of the platform that runs the command.
 | `LLM_DOCEXTRACT_MAX_OUTPUT_TOKENS` | `16000` | Upper bound on the model's output, thinking included. |
 | `LLM_DOCEXTRACT_MAX_DOCUMENT_SIZE_MB` | `20` | Largest accepted document. |
 | `LLM_DOCEXTRACT_MAX_PDF_PAGES` | `50` | Most pages accepted in a PDF. |
-| `LLM_DOCEXTRACT_PDF_RENDER_SCALE` | `2.0` | Zoom for rendering PDF pages for Ollama; 1.0 is 72 DPI, the maximum is 4. |
+| `LLM_DOCEXTRACT_PDF_RENDER_SCALE` | `2.0` | Zoom for rendering PDF pages for Ollama; 1.0 is 72 DPI, the maximum is 4. Very large pages are rendered at a lower scale, to stay within 16.8 megapixels. |
 | `LLM_DOCEXTRACT_LOG_LEVEL` | `WARNING` | Log level of the command, on standard error. |
 
 Current Claude models think before they answer, and thinking counts toward

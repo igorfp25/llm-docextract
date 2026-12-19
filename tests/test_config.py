@@ -63,6 +63,25 @@ def test_missing_env_file_is_ignored(tmp_path: Path) -> None:
     assert load_settings(tmp_path / "missing.env").provider == "ollama"
 
 
+def test_env_file_with_a_byte_order_mark_is_read(tmp_path: Path) -> None:
+    # Some Windows tools save UTF-8 with a byte-order mark.
+    env_file = tmp_path / "custom.env"
+    env_file.write_text("LLM_DOCEXTRACT_PROVIDER=anthropic\n", encoding="utf-8-sig")
+
+    assert load_settings(env_file).provider == "anthropic"
+
+
+def test_env_file_that_is_not_utf8_is_a_configuration_error(tmp_path: Path) -> None:
+    # Windows PowerShell 5.1 writes UTF-16 with > and Out-File by default.
+    env_file = tmp_path / "custom.env"
+    env_file.write_text("LLM_DOCEXTRACT_PROVIDER=anthropic\n", encoding="utf-16")
+
+    with pytest.raises(ConfigurationError, match="as UTF-8 text") as exc_info:
+        load_settings(env_file)
+
+    assert str(env_file) in str(exc_info.value)
+
+
 def test_environment_variables_override_the_env_file(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
