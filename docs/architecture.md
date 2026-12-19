@@ -144,7 +144,10 @@ route doubtful results to a person. Confidence is per top-level property to
 keep the schema, and the cost of producing it, small.
 
 Definitions in the caller's schema (`$defs`, or draft-07 `definitions`) are
-moved to the envelope's root, so that references still resolve.
+moved to the envelope's root, so that references to them still resolve. Any
+other reference, such as one to a URL or to a property, would point elsewhere
+once the schema is wrapped, or make the validator download it. Such references
+are rejected, along with missing definitions, before the provider is called.
 
 ### Validate every answer, even with structured outputs
 
@@ -200,6 +203,11 @@ PDFs are inspected and rendered with pypdfium2, a binding to PDFium, the PDF
 engine of Chromium. Both have permissive licences. PyMuPDF was used before; its
 AGPL-3.0 licence would have constrained how the project can be reused, for
 example in closed-source enterprise work.
+
+PDFium is not thread-safe, so a lock lets only one thread use it at a time.
+Extractions can still run in parallel threads: their PDF work takes
+milliseconds, while the model call takes seconds. Rendered pages are limited to
+16.8 megapixels, because a PDF sets its own page size.
 
 ### Configuration with a prefix
 

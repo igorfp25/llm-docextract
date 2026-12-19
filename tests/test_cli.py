@@ -355,16 +355,29 @@ def test_invalid_settings_are_configuration_errors(
     assert "LLM_DOCEXTRACT_MAX_RETRIES" in envelope["error"]["message"]
 
 
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {"type": "array"},
+        {"type": "object", "properties": {"total": {"$ref": "#/$defs/Money"}}},
+        {
+            "type": "object",
+            "properties": {"total": {"$ref": "https://example.test/money.json"}},
+        },
+    ],
+    ids=["not-an-object", "missing-definition", "remote-reference"],
+)
 def test_invalid_schemas_are_configuration_errors(
     capsys: pytest.CaptureFixture[str],
     llm: FakeLLMClient,
     document: Path,
     tmp_path: Path,
+    schema: dict[str, Any],
 ) -> None:
-    schema = tmp_path / "schema.json"
-    schema.write_text('{"type": "array"}', encoding="utf-8")
+    schema_path = tmp_path / "schema.json"
+    schema_path.write_text(json.dumps(schema), encoding="utf-8")
 
-    exit_code, envelope = run(capsys, document, "--schema", schema)
+    exit_code, envelope = run(capsys, document, "--schema", schema_path)
 
     assert exit_code == cli.EXIT_CONFIGURATION_ERROR
     assert_error(envelope, "configuration", "ConfigurationError")

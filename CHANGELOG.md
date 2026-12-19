@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- PDF handling is safe to use from several threads. PDFium is not
+  thread-safe, and concurrent extractions could crash the process; only one
+  thread now uses it at a time.
+- A PDF page is rendered with at most 16.8 megapixels (4096 × 4096), at a
+  lower scale if needed. A tiny PDF that described a huge page could make
+  rendering use gigabytes of memory.
+- References in an output schema are checked before the provider is called,
+  and must point to the schema's own definitions. A reference to a missing
+  definition used to fail only after the model had answered, and a reference to
+  a URL was downloaded during validation.
+- A settings file that is not UTF-8 text, such as one written by Windows
+  PowerShell 5.1 by default, is reported as a configuration error (exit code
+  5) instead of an unexpected error.
+
 ## [0.1.0] - 2026-12-19
 
 First release.

@@ -32,7 +32,10 @@ untrusted.
   remove it, as with any LLM application.
 - **Resource limits.** Size and page limits are checked before a document is
   parsed or sent anywhere. Files are checked against the size limit before they
-  are read into memory.
+  are read into memory. A PDF sets its own page size, so a tiny file can
+  describe a page that would need gigabytes of memory to render. Rendered pages
+  are therefore limited to 16.8 megapixels (4096 × 4096); larger pages are
+  rendered at a lower scale.
 - **File type checks.** The content must match the declared type (PDF, PNG,
   JPEG or WebP), so mislabelled files are rejected before they reach a parser or
   a provider. Password-protected PDFs are rejected.
@@ -55,6 +58,9 @@ to route doubtful results to a person.
 - With **Anthropic** or **Ollama's hosted API**, documents are sent to that
   provider and fall under its data-retention terms. Check that this is allowed
   for the documents you process.
+- The package connects only to the configured provider. References in an
+  output schema must point to the schema's own definitions: references to URLs
+  are rejected, not downloaded.
 - With Anthropic's structured outputs, the provider caches the JSON Schema for
   up to 24 hours after its last use, separately from the request content.
   Never put personal or confidential data in a schema, such as in property

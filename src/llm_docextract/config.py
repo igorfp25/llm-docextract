@@ -102,8 +102,9 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
         The validated settings.
 
     Raises:
-        ConfigurationError: If a configured value is invalid. The message names
-            the environment variables at fault but never echoes their values.
+        ConfigurationError: If a configured value is invalid, or the ``.env``
+            file cannot be read as UTF-8 text. The message names the
+            environment variables at fault but never echoes their values.
     """
     try:
         return Settings(_env_file=env_file)
@@ -114,6 +115,11 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
             for error in exc.errors()
         )
         raise ConfigurationError(f"Invalid configuration: {problems}") from exc
+    except (OSError, UnicodeDecodeError) as exc:
+        # Windows PowerShell 5.1, for example, writes UTF-16 files by default.
+        raise ConfigurationError(
+            f"Could not read the settings file as UTF-8 text: {env_file}"
+        ) from exc
 
 
 @lru_cache(maxsize=1)
